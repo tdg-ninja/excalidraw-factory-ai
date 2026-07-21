@@ -17,7 +17,7 @@ import { Excalidraw } from "../index";
 import { API } from "./helpers/api";
 import { Keyboard } from "./helpers/ui";
 import { updateTextEditor } from "./queries/dom";
-import { act, render, waitFor } from "./test-utils";
+import { act, fireEvent, render, waitFor } from "./test-utils";
 
 const { h } = window;
 
@@ -50,6 +50,25 @@ describe("search", () => {
 
     const searchInput = await querySearchInput();
     expect(searchInput.matches(":focus")).toBe(true);
+  });
+
+  it("should not intercept cmd+f when a dialog is open, letting the browser's find run", async () => {
+    expect(h.app.state.openSidebar).toBeNull();
+
+    API.setAppState({
+      openDialog: { name: "help" },
+    });
+
+    const notPrevented = fireEvent.keyDown(document, {
+      key: KEYS.F,
+      ctrlKey: true,
+    });
+
+    // the shortcut must not be captured so the browser's native find can run
+    expect(notPrevented).toBe(true);
+    // the canvas search must stay closed and the dialog must remain open
+    expect(h.app.state.openSidebar).toBeNull();
+    expect(h.app.state.openDialog?.name).toBe("help");
   });
 
   it("should refocus search input with cmd+f when search sidebar is still open", async () => {
