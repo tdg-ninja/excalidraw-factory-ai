@@ -25,6 +25,11 @@
 #   --branch <name>      Override the working branch name
 #   --max-attempts <n>   Max implement→verify retries (default: 3)
 #   --model <id>         Model for `droid exec` (default: droid's default)
+#   --type <t>           Conventional-commit type for the title (default: fix)
+#   --scope <s>          Semantic scope for the title (default: editor).
+#                        Repo allows: app, editor, packages/excalidraw,
+#                        packages/utils, docker, repo. Pass "" for none.
+#   --title <text>       Full PR/commit title override (bypasses type/scope)
 #   --skip-agent         Skip step 4; verify + deliver the current working tree
 #                        (used when the fix already exists locally)
 #   --no-pr              Do everything except opening the PR
@@ -46,12 +51,18 @@ MODEL=""
 SKIP_AGENT=0
 NO_PR=0
 DRY_RUN=0
+# Conventional-commit type + scope so the PR title passes the repo's
+# semantic-pull-request check (scope must be one of: app, editor,
+# packages/excalidraw, packages/utils, docker, repo).
+TYPE="fix"
+SCOPE="editor"
+TITLE=""
 
 log()  { printf '\033[1;36m[harness]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[harness]\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31m[harness] ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
-usage() { sed -n '2,45p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,49p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -61,6 +72,9 @@ while [[ $# -gt 0 ]]; do
     --branch)       BRANCH="$2"; shift 2 ;;
     --max-attempts) MAX_ATTEMPTS="$2"; shift 2 ;;
     --model)        MODEL="$2"; shift 2 ;;
+    --type)         TYPE="$2"; shift 2 ;;
+    --scope)        SCOPE="$2"; shift 2 ;;
+    --title)        TITLE="$2"; shift 2 ;;
     --skip-agent)   SKIP_AGENT=1; shift ;;
     --no-pr)        NO_PR=1; shift ;;
     --dry-run)      DRY_RUN=1; shift ;;
@@ -121,6 +135,16 @@ ISSUE_JSON="$(gh issue view "$ISSUE" --repo "$ISSUE_REPO" \
 ISSUE_TITLE="$(node -e 'const d=JSON.parse(require("fs").readFileSync(0));process.stdout.write(d.title||"")' <<<"$ISSUE_JSON")"
 ISSUE_URL="$(node -e 'const d=JSON.parse(require("fs").readFileSync(0));process.stdout.write(d.url||"")' <<<"$ISSUE_JSON")"
 log "Title: $ISSUE_TITLE"
+
+# Build the semantic PR/commit title: "type(scope): subject (#N)".
+if [[ -z "$TITLE" ]]; then
+  if [[ -n "$SCOPE" ]]; then
+    TITLE="${TYPE}(${SCOPE}): ${ISSUE_TITLE} (#${ISSUE})"
+  else
+    TITLE="${TYPE}: ${ISSUE_TITLE} (#${ISSUE})"
+  fi
+fi
+log "PR title: $TITLE"
 
 # Derive a branch name from the issue if not overridden.
 if [[ -z "$BRANCH" ]]; then
@@ -256,7 +280,7 @@ fi
 if [[ -n "$(git status --porcelain)" ]]; then
   log "Step 6: committing changes…"
   git add -A
-  git commit -m "fix: ${ISSUE_TITLE} (#${ISSUE})
+  git commit -m "${TITLE}
 
 Closes #${ISSUE}
 
@@ -293,7 +317,7 @@ EOF
 gh pr create \
   --base "$BASE_BRANCH" \
   --head "$BRANCH" \
-  --title "fix: ${ISSUE_TITLE} (#${ISSUE})" \
+  --title "$TITLE" \
   --body "$PR_BODY"
 
 log "Done. PR opened for issue #${ISSUE}."
