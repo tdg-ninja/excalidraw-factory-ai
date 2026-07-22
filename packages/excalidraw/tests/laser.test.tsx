@@ -205,6 +205,68 @@ describe("laser tool interactions", () => {
   });
 });
 
+describe("persistent laser tool", () => {
+  const h = window.h;
+  const mouse = new Pointer("mouse");
+
+  const laserPaths = () => document.querySelectorAll(".SVGLayer svg path");
+
+  const drawLaserStroke = () => {
+    mouse.downAt(100, 100);
+    mouse.moveTo(140, 140);
+    mouse.moveTo(180, 120);
+    mouse.upAt(180, 120);
+  };
+
+  it("fades the laser trail after the decay window by default", async () => {
+    await render(<Excalidraw />);
+
+    act(() => {
+      h.app.setActiveTool({ type: "laser" });
+    });
+
+    drawLaserStroke();
+    expect(laserPaths()).toHaveLength(1);
+
+    // the temporary laser fades a short while after the stroke ends
+    await waitFor(
+      () => {
+        expect(laserPaths()).toHaveLength(0);
+      },
+      { timeout: 3000 },
+    );
+  });
+
+  it("keeps the laser trail until cleared when persistent mode is enabled", async () => {
+    await render(<Excalidraw />);
+
+    act(() => {
+      h.app.setActiveTool({ type: "laser" });
+    });
+    API.setAppState({ persistentLaser: true });
+
+    drawLaserStroke();
+    expect(laserPaths()).toHaveLength(1);
+
+    // wait past the temporary decay window; the trail must remain visible
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(laserPaths()).toHaveLength(1);
+
+    // toggling persistent mode off clears the persisted trail
+    act(() => {
+      h.app.toggleLaserPersistence(false);
+    });
+    expect(h.state.persistentLaser).toBe(false);
+
+    await waitFor(
+      () => {
+        expect(laserPaths()).toHaveLength(0);
+      },
+      { timeout: 3000 },
+    );
+  });
+});
+
 describe("iframe-like element hit testing outside frame bounds", () => {
   const h = window.h;
   const mouse = new Pointer("mouse");

@@ -130,6 +130,19 @@ const ExtraToolsDropdown = ({
         >
           {t("toolBar.laser")}
         </DropdownMenu.Item>
+        {laserToolSelected && (
+          <DropdownMenu.ItemCheckbox
+            onSelect={(event) => {
+              // keep the dropdown open so the toggle can be flipped repeatedly
+              event.preventDefault();
+              app.toggleLaserPersistence();
+            }}
+            checked={app.state.persistentLaser}
+            data-testid="toolbar-laser-persistent"
+          >
+            {t("toolBar.persistentLaser")}
+          </DropdownMenu.ItemCheckbox>
+        )}
         {isFullStylesPanel && (
           <DropdownMenu.Item
             onSelect={() => app.setActiveTool({ type: "lasso" })}
