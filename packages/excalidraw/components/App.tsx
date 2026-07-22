@@ -5024,6 +5024,16 @@ class App extends React.Component<AppProps, AppState> {
     });
   };
 
+  toggleLaserPersistence = (force?: boolean) => {
+    const next = force ?? !this.state.persistentLaser;
+    // clearing the trails when leaving persistent mode removes the drawings
+    // that were kept on the canvas
+    if (!next) {
+      this.laserTrails.clearTrails();
+    }
+    this.setState({ persistentLaser: next });
+  };
+
   // scroll `elements` into view only if they aren't already fully visible.
   // Targets their bounds rather than the elements so it also works for
   // elements not yet committed to the canvas.

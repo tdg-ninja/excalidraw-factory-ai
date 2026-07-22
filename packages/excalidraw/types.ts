@@ -393,6 +393,11 @@ export interface AppState {
     type: "selection" | "lasso";
     initialized: boolean;
   };
+  /**
+   * when enabled, laser trails stay on the canvas until manually cleared or
+   * the mode is toggled off, instead of fading after a short delay
+   */
+  persistentLaser: boolean;
 
   // Pen handling
   penMode: boolean;
@@ -1063,6 +1068,7 @@ export type AppClassProperties = {
   addFiles: App["addFiles"];
   addElementsFromPasteOrLibrary: App["addElementsFromPasteOrLibrary"];
   togglePenMode: App["togglePenMode"];
+  toggleLaserPersistence: App["toggleLaserPersistence"];
   toggleLock: App["toggleLock"];
   setActiveTool: App["setActiveTool"];
   setOpenDialog: App["setOpenDialog"];

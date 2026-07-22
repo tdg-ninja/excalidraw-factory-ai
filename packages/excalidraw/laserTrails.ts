@@ -26,6 +26,12 @@ export class LaserTrails implements Trail {
       simplify: 0,
       streamline: 0.4,
       sizeMapping: (c) => {
+        // in persistent mode the trail keeps its full size so it stays on the
+        // canvas until it's manually cleared or the mode is toggled off
+        if (this.app.state.persistentLaser) {
+          return 1;
+        }
+
         const DECAY_TIME = 1000;
         const DECAY_LENGTH = 50;
         const t = Math.max(
@@ -40,6 +46,13 @@ export class LaserTrails implements Trail {
         return Math.min(easeOut(l), easeOut(t));
       },
     } as Partial<LaserPointerOptions>;
+  }
+
+  clearTrails() {
+    this.localTrail.clearTrails();
+    for (const trail of this.collabTrails.values()) {
+      trail.clearTrails();
+    }
   }
 
   startPath(x: number, y: number): void {

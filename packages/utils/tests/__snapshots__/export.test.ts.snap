@@ -80,6 +80,7 @@ exports[`exportToSvg > with default arguments 1`] = `
   },
   "penDetected": false,
   "penMode": false,
+  "persistentLaser": false,
   "preferredSelectionTool": {
     "initialized": false,
     "type": "selection",
