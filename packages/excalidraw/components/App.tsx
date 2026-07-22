@@ -5406,7 +5406,10 @@ class App extends React.Component<AppProps, AppState> {
         // inside an input
         (isWritableElement(event.target) &&
           // unless pressing escape (finalize action)
-          event.key !== KEYS.ESCAPE) ||
+          event.key !== KEYS.ESCAPE &&
+          // unless saving the scene (Ctrl/Cmd+S) — otherwise the browser's
+          // native "save page" dialog fires instead of saving the file
+          !(event.key.toLowerCase() === KEYS.S && event[KEYS.CTRL_OR_CMD])) ||
         // or unless using arrows (to move between buttons)
         (isArrowKey(event.key) && isInputLike(event.target))
       ) {
