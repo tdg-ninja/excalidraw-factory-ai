@@ -11,6 +11,9 @@ import {
   act,
   unmountComponent,
   render,
+  screen,
+  waitFor,
+  withExcalidrawDimensions,
 } from "@excalidraw/excalidraw/tests/test-utils";
 
 const mouse = new Pointer("mouse");
@@ -124,5 +127,40 @@ describe("distributing", () => {
     expect(API.getSelectedElements()[0].y).toEqual(0);
     expect(API.getSelectedElements()[1].y).toEqual(50);
     expect(API.getSelectedElements()[2].y).toEqual(200);
+  });
+
+  it("labels the arrangement section 'Align & Distribute' when distribution is available", async () => {
+    const rectangles = [
+      API.createElement({ type: "rectangle", x: 0, y: 0 }),
+      API.createElement({ type: "rectangle", x: 200, y: 0 }),
+      API.createElement({ type: "rectangle", x: 400, y: 0 }),
+    ];
+    API.setElements(rectangles);
+
+    await withExcalidrawDimensions({ width: 1920, height: 1080 }, async () => {
+      API.setSelectedElements(rectangles);
+
+      await waitFor(() => {
+        expect(screen.queryByText("Align & Distribute")).not.toBeNull();
+        expect(screen.queryByText("Align")).toBeNull();
+      });
+    });
+  });
+
+  it("labels the arrangement section 'Align' when distribution is unavailable", async () => {
+    const rectangles = [
+      API.createElement({ type: "rectangle", x: 0, y: 0 }),
+      API.createElement({ type: "rectangle", x: 200, y: 0 }),
+    ];
+    API.setElements(rectangles);
+
+    await withExcalidrawDimensions({ width: 1920, height: 1080 }, async () => {
+      API.setSelectedElements(rectangles);
+
+      await waitFor(() => {
+        expect(screen.queryByText("Align")).not.toBeNull();
+        expect(screen.queryByText("Align & Distribute")).toBeNull();
+      });
+    });
   });
 });
