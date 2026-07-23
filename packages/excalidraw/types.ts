@@ -90,6 +90,8 @@ export type Collaborator = Readonly<{
   isInCall?: boolean;
   isSpeaking?: boolean;
   isMuted?: boolean;
+  // whether the collaborator is currently editing a text element
+  isEditingText?: boolean;
 }>;
 
 export type CollaboratorPointer = {

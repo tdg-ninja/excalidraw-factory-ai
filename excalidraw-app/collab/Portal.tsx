@@ -199,6 +199,23 @@ class Portal {
     }
   };
 
+  broadcastTextEditingStatus = (isEditingText: boolean) => {
+    if (this.socket?.id) {
+      const data: SocketUpdateDataSource["TEXT_EDITING_STATUS"] = {
+        type: WS_SUBTYPES.TEXT_EDITING_STATUS,
+        payload: {
+          socketId: this.socket.id as SocketId,
+          username: this.collab.state.username,
+          isEditingText,
+        },
+      };
+      return this._broadcastSocketData(
+        data as SocketUpdateData,
+        true, // volatile
+      );
+    }
+  };
+
   broadcastMouseLocation = (payload: {
     pointer: SocketUpdateDataSource["MOUSE_LOCATION"]["payload"]["pointer"];
     button: SocketUpdateDataSource["MOUSE_LOCATION"]["payload"]["button"];
