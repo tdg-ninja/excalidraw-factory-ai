@@ -118,6 +118,14 @@ export type SocketUpdateDataSource = {
       username: string;
     };
   };
+  TEXT_EDITING_STATUS: {
+    type: WS_SUBTYPES.TEXT_EDITING_STATUS;
+    payload: {
+      socketId: SocketId;
+      username: string;
+      isEditingText: boolean;
+    };
+  };
 };
 
 export type SocketUpdateDataIncoming =

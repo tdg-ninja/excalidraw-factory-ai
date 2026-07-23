@@ -183,6 +183,11 @@ export const renderRemoteCursors = ({
 
     const username = renderConfig.remotePointerUsernames.get(socketId) || "";
 
+    // append an editing indicator so peers can tell a collaborator is
+    // currently typing into a text element
+    const label =
+      collaborator?.isEditingText && username ? `${username} ✏️` : username;
+
     if (!isOutOfBounds && username) {
       context.font = "600 12px sans-serif"; // font has to be set before context.measureText()
 
@@ -190,7 +195,7 @@ export const renderRemoteCursors = ({
       const offsetY = (isSpeaking ? y + 0 : y) + height + 2;
       const paddingHorizontal = 5;
       const paddingVertical = 3;
-      const measure = context.measureText(username);
+      const measure = context.measureText(label);
       const measureHeight =
         measure.actualBoundingBoxDescent + measure.actualBoundingBoxAscent;
       const finalHeight = Math.max(measureHeight, 12);
@@ -219,7 +224,7 @@ export const renderRemoteCursors = ({
       context.fillStyle = COLOR_CHARCOAL_BLACK;
 
       context.fillText(
-        username,
+        label,
         offsetX + paddingHorizontal + 1,
         offsetY +
           paddingVertical +

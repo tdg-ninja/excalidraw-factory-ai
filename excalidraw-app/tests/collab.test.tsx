@@ -5,6 +5,8 @@ import {
 } from "@excalidraw/excalidraw/actions/actionHistory";
 import { syncInvalidIndices } from "@excalidraw/element";
 import { API } from "@excalidraw/excalidraw/tests/helpers/api";
+import { Keyboard } from "@excalidraw/excalidraw/tests/helpers/ui";
+import { getTextEditor } from "@excalidraw/excalidraw/tests/queries/dom";
 import { act, render, waitFor } from "@excalidraw/excalidraw/tests/test-utils";
 import { vi } from "vitest";
 
@@ -247,6 +249,47 @@ describe("collaboration", () => {
         expect.objectContaining(rect1Props),
         expect.objectContaining({ ...rect2Props, isDeleted: true }),
       ]);
+    });
+  });
+
+  it("should broadcast text editing status while collaborating", async () => {
+    await render(<ExcalidrawApp />);
+
+    window.collab.startCollaboration(null);
+
+    await waitFor(() => {
+      expect(window.collab.isCollaborating()).toBe(true);
+    });
+
+    const broadcastSpy = vi.spyOn(
+      window.collab.portal,
+      "broadcastTextEditingStatus",
+    );
+
+    const text = API.createElement({
+      type: "text",
+      text: "hello",
+      x: 20,
+      y: 20,
+    });
+    API.setElements([text]);
+    API.setSelectedElements([text]);
+
+    Keyboard.keyPress("Enter");
+    const editor = await getTextEditor();
+
+    await waitFor(() => {
+      expect(h.state.editingTextElement).not.toBe(null);
+      expect(broadcastSpy).toHaveBeenCalledWith(true);
+    });
+
+    act(() => {
+      editor.blur();
+    });
+
+    await waitFor(() => {
+      expect(h.state.editingTextElement).toBe(null);
+      expect(broadcastSpy).toHaveBeenCalledWith(false);
     });
   });
 });

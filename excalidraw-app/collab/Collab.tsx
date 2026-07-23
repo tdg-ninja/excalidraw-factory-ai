@@ -115,6 +115,7 @@ export interface CollabAPI {
   /** function so that we can access the latest value from stale callbacks */
   isCollaborating: () => boolean;
   onPointerUpdate: CollabInstance["onPointerUpdate"];
+  syncTextEditing: CollabInstance["syncTextEditing"];
   startCollaboration: CollabInstance["startCollaboration"];
   stopCollaboration: CollabInstance["stopCollaboration"];
   syncElements: CollabInstance["syncElements"];
@@ -139,6 +140,7 @@ class Collab extends PureComponent<CollabProps, CollabState> {
   private socketInitializationTimer?: number;
   private lastBroadcastedOrReceivedSceneVersion: number = -1;
   private collaborators = new Map<SocketId, Collaborator>();
+  private isEditingText: boolean = false;
 
   constructor(props: CollabProps) {
     super(props);
@@ -230,6 +232,7 @@ class Collab extends PureComponent<CollabProps, CollabState> {
     const collabAPI: CollabAPI = {
       isCollaborating: this.isCollaborating,
       onPointerUpdate: this.onPointerUpdate,
+      syncTextEditing: this.syncTextEditing,
       startCollaboration: this.startCollaboration,
       syncElements: this.syncElements,
       fetchImageFilesFromFirebase: this.fetchImageFilesFromFirebase,
@@ -404,6 +407,7 @@ class Collab extends PureComponent<CollabProps, CollabState> {
 
   private destroySocketClient = (opts?: { isUnload: boolean }) => {
     this.lastBroadcastedOrReceivedSceneVersion = -1;
+    this.isEditingText = false;
     this.portal.close();
     this.fileManager.reset();
     if (!opts?.isUnload) {
@@ -663,6 +667,15 @@ class Collab extends PureComponent<CollabProps, CollabState> {
             const { userState, socketId, username } = decryptedData.payload;
             this.updateCollaborator(socketId, {
               userState,
+              username,
+            });
+            break;
+          }
+
+          case WS_SUBTYPES.TEXT_EDITING_STATUS: {
+            const { isEditingText, socketId, username } = decryptedData.payload;
+            this.updateCollaborator(socketId, {
+              isEditingText,
               username,
             });
             break;
@@ -938,6 +951,14 @@ class Collab extends PureComponent<CollabProps, CollabState> {
 
   onIdleStateChange = (userState: UserIdleState) => {
     this.portal.broadcastIdleChange(userState);
+  };
+
+  syncTextEditing = (isEditingText: boolean) => {
+    if (this.isEditingText === isEditingText) {
+      return;
+    }
+    this.isEditingText = isEditingText;
+    this.portal.broadcastTextEditingStatus(isEditingText);
   };
 
   broadcastElements = (elements: readonly OrderedExcalidrawElement[]) => {
